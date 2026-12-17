@@ -286,7 +286,6 @@ body.glitch .win,body.glitch .cw,body.glitch footer,body.glitch .desk,body.glitc
     else if(/CrOS/i.test(ua))os='ChromeOS';
     else if(/Linux/i.test(p+ua))os='Linux';
     window.hostLines=function(){return['> detecting host OS... ['+os+']','> screen resolution: '+screen.width+'x'+screen.height,'> status: subject logged.']};
-    lines.push.apply(lines,window.hostLines());
   })();
   var blk=document.getElementById('blk'),reboot=document.getElementById('reboot'),ac;
   function tone(list){if(muted)return;
