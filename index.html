@@ -934,25 +934,43 @@ body.glitch .win,body.glitch .cw,body.glitch footer,body.glitch .desk,body.glitc
   function paintStatic(){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#fff';ctx.fillRect(0,0,W,H);ctx.drawImage(land,0,0,W,H)}
   function layout(instant){
     W=innerWidth;H=innerHeight;
-    var BW=WORD.length*6-1,BH=7,sx=Math.floor(W*.88/(BW*8)),sy;
-    if(sx<1){sx=1;CW=Math.max(4,Math.floor(W*.9/BW));CH=Math.round(CW*1.375)}else{CW=8;CH=11}
-    sy=Math.max(2,Math.min(Math.round(H*.3/(BH*CH)),sx*2+1));
+    CW=8;CH=11;
+    if(W<900){CW=5;CH=7}
     FONT='700 '+CH+'px "Courier Prime","Courier New",monospace';
     cv.width=land.width=Math.round(W*dpr);cv.height=land.height=Math.round(H*dpr);
     lctx.setTransform(dpr,0,0,dpr,0,0);lctx.font=FONT;lctx.fillStyle='#000';lctx.textBaseline='alphabetic';
-    var ox=Math.floor((W-BW*sx*CW)/2),oy=Math.floor((H-BH*sy*CH)/2),cols=Math.floor(W/CW),li,r,c,a,b;
+    var cols=Math.floor(W/CW),rows=Math.floor(H/CH),cx,cy;
     parts=[];
-    for(li=0;li<WORD.length;li++){
-      var g=G[WORD.charAt(li)];
-      for(r=0;r<BH;r++)for(c=0;c<5;c++){
-        if(g[r].charAt(c)!=='X')continue;
-        for(a=0;a<sy;a++)for(b=0;b<sx;b++){
-          parts.push({x:ox+(li*6*sx+c*sx+b)*CW,y:oy+(r*sy+a)*CH+CH,g:pick(['X','X','M','m','x','I']),delay:Math.random()*2000,dur:700+Math.random()*700,done:false});
+    try{
+      var off=document.createElement('canvas');off.width=W;off.height=H;
+      var o=off.getContext('2d'),F='"Arial Black",Impact,"Helvetica Neue",Arial,sans-serif';
+      o.font='900 100px '+F;
+      var tw=o.measureText(WORD).width,fs=Math.min(100*(W*.86/tw),H*.42);
+      o.font='900 '+fs+'px '+F;o.textAlign='center';o.textBaseline='middle';o.fillStyle='#000';o.fillText(WORD,W/2,H/2);
+      var d=o.getImageData(0,0,W,H).data;
+      for(cy=0;cy<rows;cy++)for(cx=0;cx<cols;cx++){
+        var x0=cx*CW,y0=cy*CH,s=0;
+        [[.25,.25],[.75,.25],[.25,.75],[.75,.75],[.5,.5]].forEach(function(p){s+=d[(((y0+p[1]*CH)|0)*W+((x0+p[0]*CW)|0))*4+3]/255});
+        s/=5;
+        if(s>.35)parts.push({x:x0,y:y0+CH,g:s>.8?pick(['X','X','M','m']):pick(['x','x','i','I']),delay:Math.random()*2000,dur:700+Math.random()*700,done:false});
+      }
+    }catch(err){parts=[]}
+    if(parts.length<80){
+      /* fallback: canvas pixels unreadable (privacy protection) - use built-in letter shapes */
+      var BW=WORD.length*6-1,BH=7,tc=Math.floor(W*.86/CW),pxW=tc*CW/BW,tr=Math.max(BH*2,Math.min(Math.round(BH*pxW/CH),Math.floor(H*.55/CH)));
+      var ox=Math.floor((W-tc*CW)/2),oy=Math.floor((H-tr*CH)/2),by,bx,li,c;
+      parts=[];
+      for(cy=0;cy<tr;cy++){
+        by=Math.floor(cy*BH/tr);
+        for(cx=0;cx<tc;cx++){
+          bx=Math.floor(cx*BW/tc);li=Math.floor(bx/6);c=bx%6;
+          if(c>4||G[WORD.charAt(li)][by].charAt(c)!=='X')continue;
+          parts.push({x:ox+cx*CW,y:oy+cy*CH+CH,g:pick(['X','X','M','m','x','I']),delay:Math.random()*2000,dur:700+Math.random()*700,done:false});
         }
       }
     }
     streaks=[];
-    if(!reduce&&!instant){var n=Math.round(W/28),i;for(i=0;i<n;i++)streaks.push({x:Math.floor(Math.random()*cols)*CW,y:-Math.random()*H,v:1.5+Math.random()*3,g:pick(['x','X','i'])})}
+    if(!reduce){var n=Math.round(W/22),i;for(i=0;i<n;i++)streaks.push({x:Math.floor(Math.random()*cols)*CW,y:-Math.random()*H,v:1.5+Math.random()*3,g:pick(['x','X','i'])})}
     if(instant){parts.forEach(function(p){lctx.fillText(p.g,p.x,p.y);p.done=true});done=true;hint.classList.add('on')}
     else{done=false;hint.classList.remove('on')}
     t0=0;
@@ -966,7 +984,7 @@ body.glitch .win,body.glitch .cw,body.glitch footer,body.glitch .desk,body.glitc
     ctx.font=FONT;ctx.fillStyle='#000';ctx.textBaseline='alphabetic';
     streaks.forEach(function(s){
       s.y+=s.v;if(s.y>H+70){s.y=-Math.random()*H*.5;s.x=Math.floor(Math.random()*Math.floor(W/CW))*CW}
-      var k;for(k=0;k<6;k++){ctx.globalAlpha=k===0?.4:.1*(1-k/6);ctx.fillText(k%2?'.':s.g,s.x,s.y-k*CH)}
+      var k;for(k=0;k<6;k++){ctx.globalAlpha=k===0?.55:.18*(1-k/6);ctx.fillText(k%2?'.':s.g,s.x,s.y-k*CH)}
     });
     ctx.globalAlpha=1;
     ctx.drawImage(land,0,0,W,H);
